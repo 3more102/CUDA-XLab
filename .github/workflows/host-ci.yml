@@ -14,5 +14,7 @@ jobs:
         run: cmake --build build -j2
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Benchmark sweep tests
+        run: python3 -m unittest discover -s tests -p test_sweep.py
       - name: Python syntax
         run: python3 -m py_compile python/*.py benchmarks/scripts/*.py
