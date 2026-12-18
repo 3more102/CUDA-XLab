@@ -18,18 +18,18 @@ def main():
         rows = list(csv.DictReader(f))
     if not rows:
         raise SystemExit("CSV contains no rows")
-    xs = [int(r["problem_size"]) for r in rows]
-    ys = [float(r[args.metric]) for r in rows]
-    labels = [r["implementation"] for r in rows]
+    series = {}
+    for row in rows:
+        xs, ys = series.setdefault(row["implementation"], ([], []))
+        xs.append(int(row["problem_size"]))
+        ys.append(float(row[args.metric]))
     fig, ax = plt.subplots()
-    for x, y, label in zip(xs, ys, labels):
-        ax.scatter([x], [y], label=label)
+    for label, (xs, ys) in series.items():
+        ax.scatter(xs, ys, label=label)
     ax.set_xlabel("Problem size")
     ax.set_ylabel(args.metric)
     ax.set_title(f"CUDA-XLab: {args.metric}")
-    handles, names = ax.get_legend_handles_labels()
-    unique = dict(zip(names, handles))
-    ax.legend(unique.values(), unique.keys())
+    ax.legend()
     fig.tight_layout()
     out = args.output or Path("benchmarks/plots") / f"{args.csv_file.stem}_{args.metric}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
