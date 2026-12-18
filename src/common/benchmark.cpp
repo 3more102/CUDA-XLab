@@ -15,10 +15,30 @@ std::string json_escape(const std::string& s) {
       case '\\': out += "\\\\"; break;
       case '"': out += "\\\""; break;
       case '\n': out += "\\n"; break;
-      default: out += c; break;
+      default: {
+        const auto byte = static_cast<unsigned char>(c);
+        if (byte < 0x20) {
+          static constexpr char hex[] = "0123456789abcdef";
+          out += "\\u00";
+          out += hex[byte >> 4];
+          out += hex[byte & 0xf];
+        } else {
+          out += c;
+        }
+      }
     }
   }
   return out;
+}
+std::string csv_field(const std::string& s, bool always_quote = false) {
+  if (!always_quote && s.find_first_of(",\"\r\n") == std::string::npos) return s;
+  std::string field = "\"";
+  for (char c : s) {
+    if (c == '"') field += '"';
+    field += c;
+  }
+  field += '"';
+  return field;
 }
 void ensure_parent(const std::string& path) {
   const auto parent = std::filesystem::path(path).parent_path();
@@ -52,11 +72,11 @@ void write_csv(const std::vector<BenchmarkResult>& results, const std::string& p
   f << "algorithm,implementation,problem_size,block_size,grid_size,h2d_ms,kernel_ms,d2h_ms,gpu_total_ms,cpu_ms,speedup,throughput,gflops,effective_bandwidth_gbps,validation,max_abs_error,max_rel_error,gpu_name,cuda_version\n";
   f << std::setprecision(10);
   for (const auto& r : results) {
-    f << r.algorithm << ',' << r.implementation << ',' << r.problem_size << ',' << r.block_size << ','
+    f << csv_field(r.algorithm) << ',' << csv_field(r.implementation) << ',' << r.problem_size << ',' << r.block_size << ','
       << r.grid_size << ',' << r.h2d_ms << ',' << r.kernel_ms << ',' << r.d2h_ms << ',' << r.gpu_total_ms << ','
       << r.cpu_ms << ',' << r.speedup << ',' << r.throughput << ',' << r.gflops << ',' << r.effective_bandwidth_gbps << ','
       << (r.validation.passed ? "PASS" : "FAIL") << ',' << r.validation.max_abs_error << ',' << r.validation.max_rel_error << ','
-      << '"' << r.gpu_name << '"' << ',' << '"' << r.cuda_version << '"' << '\n';
+      << csv_field(r.gpu_name, true) << ',' << csv_field(r.cuda_version, true) << '\n';
   }
 }
 
