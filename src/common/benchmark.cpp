@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <locale>
 #include <stdexcept>
 
 namespace cudax {
@@ -49,6 +50,7 @@ void write_csv(const std::vector<BenchmarkResult>& results, const std::string& p
   ensure_parent(path);
   std::ofstream f(path);
   if (!f) throw std::runtime_error("Cannot open CSV output: " + path);
+  f.imbue(std::locale::classic());  // Machine-readable numbers use decimal points.
   f << "algorithm,implementation,problem_size,block_size,grid_size,h2d_ms,kernel_ms,d2h_ms,gpu_total_ms,cpu_ms,speedup,throughput,gflops,effective_bandwidth_gbps,validation,max_abs_error,max_rel_error,gpu_name,cuda_version\n";
   f << std::setprecision(10);
   for (const auto& r : results) {
@@ -64,6 +66,7 @@ void write_json(const std::vector<BenchmarkResult>& results, const std::string& 
   ensure_parent(path);
   std::ofstream f(path);
   if (!f) throw std::runtime_error("Cannot open JSON output: " + path);
+  f.imbue(std::locale::classic());  // Machine-readable numbers use decimal points.
   f << "[\n";
   for (std::size_t i = 0; i < results.size(); ++i) {
     const auto& r = results[i];

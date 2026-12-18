@@ -1,13 +1,39 @@
+#include "cudax/benchmark.hpp"
 #include "cudax/cpu_algorithms.hpp"
 #include "cudax/validation.hpp"
 
+#include <chrono>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <locale>
 #include <cstdint>
 #include <iostream>
 #include <vector>
 
 namespace {
 int failures = 0;
+struct DecimalComma : std::numpunct<char> {
+  char do_decimal_point() const override { return ','; }
+};
+
+struct ExportFixture {
+  std::filesystem::path path;
+  std::locale previous = std::locale();
+
+  ~ExportFixture() {
+    std::locale::global(previous);
+    std::error_code cleanup_error;
+    std::filesystem::remove_all(path, cleanup_error);
+  }
+};
+
+std::string read_text(const std::filesystem::path& path) {
+  std::ifstream input(path);
+  return {std::istreambuf_iterator<char>(input), {}};
+}
+
 void check(bool cond, const char* msg) {
   if (!cond) {
     std::cerr << "FAIL: " << msg << '\n';
@@ -49,6 +75,28 @@ int main() {
     std::vector<float> e{1,2,3}, a{1,2.000001f,3};
     auto v = cudax::validate_vectors(e,a,1e-4,1e-4);
     check(v.passed, "validation tolerance");
+  }
+  {
+    auto id = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto path = std::filesystem::temp_directory_path() /
+                      ("cudax-export-test-" + std::to_string(id));
+    if (!std::filesystem::create_directory(path)) return 1;
+    ExportFixture fixture{path};
+    std::locale::global(std::locale(std::locale::classic(), new DecimalComma));
+    cudax::BenchmarkResult result;
+    result.algorithm = "synthetic";
+    result.implementation = "fixture";
+    result.kernel_ms = 1.25;
+    result.validation.max_abs_error = 0.125;
+    cudax::write_csv({result}, (path / "result.csv").string());
+    cudax::write_json({result}, (path / "result.json").string());
+    const auto exported_csv = read_text(path / "result.csv");
+    const auto exported_json = read_text(path / "result.json");
+    check(exported_csv.find(",0,1.25,0,") != std::string::npos,
+          "CSV uses decimal points even with a decimal-comma locale");
+    check(exported_json.find("\"kernel_ms\": 1.25,") != std::string::npos &&
+          exported_json.find("\"max_abs_error\": 0.125,") != std::string::npos,
+          "JSON numbers use decimal points even with a decimal-comma locale");
   }
   if (failures == 0) std::cout << "All host tests passed\n";
   return failures == 0 ? 0 : 1;
