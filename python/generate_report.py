@@ -14,10 +14,12 @@ def main():
         with path.open(newline="", encoding="utf-8") as f: rows += list(csv.DictReader(f))
     if not rows: raise SystemExit("No measured benchmark rows")
     lines=["# CUDA-XLab Engineering Report","","This report is generated only from supplied benchmark CSV rows.","",
-           "| Algorithm | Implementation | Size | Kernel ms | GPU total ms | CPU ms | Speedup | GFLOP/s | Bandwidth GB/s | Validation | GPU | CUDA |",
-           "|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|"]
+           "| Algorithm | Implementation | Size | Block size | Grid size | Kernel ms | GPU total ms | CPU ms | Speedup | GFLOP/s | Bandwidth GB/s | Validation | GPU | CUDA |",
+           "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['algorithm']} | {r['implementation']} | {r['problem_size']} | {r['kernel_ms']} | {r['gpu_total_ms']} | {r['cpu_ms']} | {r['speedup']} | {r['gflops']} | {r['effective_bandwidth_gbps']} | {r['validation']} | {r['gpu_name']} | {r['cuda_version']} |")
+        block = (r.get("block_size") or "").strip() or "Not recorded"
+        grid = (r.get("grid_size") or "").strip() or "Not recorded"
+        lines.append(f"| {r['algorithm']} | {r['implementation']} | {r['problem_size']} | {block} | {grid} | {r['kernel_ms']} | {r['gpu_total_ms']} | {r['cpu_ms']} | {r['speedup']} | {r['gflops']} | {r['effective_bandwidth_gbps']} | {r['validation']} | {r['gpu_name']} | {r['cuda_version']} |")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("\n".join(lines)+"\n", encoding="utf-8")
     print(args.output)
