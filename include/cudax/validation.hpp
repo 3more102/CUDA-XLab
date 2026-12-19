@@ -24,6 +24,12 @@ ValidationResult validate_vectors(const std::vector<T>& expected,
   for (std::size_t i = 0; i < expected.size(); ++i) {
     const double e = static_cast<double>(expected[i]);
     const double a = static_cast<double>(actual[i]);
+    // Invalid numbers cannot certify agreement. Report maximum errors only
+    // over finite pairs so failed results keep usable CSV/JSON diagnostics.
+    if (!std::isfinite(e) || !std::isfinite(a)) {
+      out.passed = false;
+      continue;
+    }
     const double abs_err = std::abs(e - a);
     const double rel_err = abs_err / std::max(std::abs(e), std::numeric_limits<double>::epsilon());
     out.max_abs_error = std::max(out.max_abs_error, abs_err);
