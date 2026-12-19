@@ -22,9 +22,7 @@ class ProfileMakeTests(unittest.TestCase):
             for tool in ("cmake", "nsys", "ncu"):
                 program = root / "bin" / tool
                 program.write_text(
-                    '#!/usr/bin/env bash
-printf "%s:%s\n" "${0##*/}" "$*"
-',
+                    '#!/usr/bin/env bash\nprintf "%s:%s\\n" "${0##*/}" "$*"\n',
                     encoding="utf-8",
                 )
                 program.chmod(0o755)
