@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 namespace {
@@ -49,6 +50,20 @@ int main() {
     std::vector<float> e{1,2,3}, a{1,2.000001f,3};
     auto v = cudax::validate_vectors(e,a,1e-4,1e-4);
     check(v.passed, "validation tolerance");
+  }
+  {
+    const auto nan = std::numeric_limits<double>::quiet_NaN();
+    const auto inf = std::numeric_limits<double>::infinity();
+    using Vec = std::vector<double>;
+    check(!cudax::validate_vectors(Vec{1}, Vec{nan}).passed,
+          "NaN output fails validation");
+    check(!cudax::validate_vectors(Vec{nan}, Vec{1}).passed,
+          "NaN reference fails validation");
+    check(!cudax::validate_vectors(Vec{inf}, Vec{inf}).passed,
+          "matching infinities fail validation");
+    const auto mixed = cudax::validate_vectors(Vec{2, 1}, Vec{2.5, inf});
+    check(!mixed.passed && mixed.max_abs_error == 0.5 && mixed.max_rel_error == 0.25,
+          "non-finite pairs fail while finite pair diagnostics remain reportable");
   }
   if (failures == 0) std::cout << "All host tests passed\n";
   return failures == 0 ? 0 : 1;
