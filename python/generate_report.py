@@ -4,6 +4,21 @@ import csv
 from pathlib import Path
 
 
+REPORT_FIELDS = (
+    "algorithm", "implementation", "problem_size", "kernel_ms",
+    "gpu_total_ms", "cpu_ms", "speedup", "gflops",
+    "effective_bandwidth_gbps", "validation", "gpu_name", "cuda_version",
+)
+
+
+def markdown_cell(value):
+    """Preserve one physical row per record and one cell per field."""
+    # Encode the Markdown table delimiter and the escape character themselves.
+    # Escape ampersands first so literal entity-like labels still round-trip.
+    value = str(value).replace("&", "&amp;").replace("\\", "&#92;").replace("|", "&#124;")
+    return value.replace("\r\n", "\n").replace("\r", "\n").replace("\n", " ↵ ")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Generate a measured CUDA-XLab Markdown report")
     ap.add_argument("csv_files", nargs="+", type=Path)
@@ -17,7 +32,7 @@ def main():
            "| Algorithm | Implementation | Size | Kernel ms | GPU total ms | CPU ms | Speedup | GFLOP/s | Bandwidth GB/s | Validation | GPU | CUDA |",
            "|---|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['algorithm']} | {r['implementation']} | {r['problem_size']} | {r['kernel_ms']} | {r['gpu_total_ms']} | {r['cpu_ms']} | {r['speedup']} | {r['gflops']} | {r['effective_bandwidth_gbps']} | {r['validation']} | {r['gpu_name']} | {r['cuda_version']} |")
+        lines.append("| " + " | ".join(markdown_cell(r[field]) for field in REPORT_FIELDS) + " |")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("\n".join(lines)+"\n", encoding="utf-8")
     print(args.output)
