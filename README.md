@@ -164,6 +164,11 @@ The CPU implementation is intended as a correctness reference and baseline, not 
 
 ## Profiling
 
+`make profile` builds and profiles `vector-add` with Nsight Systems by default.
+To select the other backend and workload, use
+`make profile PROFILE_MODE=compute PROFILE_WORKLOAD=reduction`.
+Use the scripts below to pass additional workload arguments.
+
 ### Nsight Systems
 
 ```bash
